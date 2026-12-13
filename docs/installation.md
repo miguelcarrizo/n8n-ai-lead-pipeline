@@ -1,18 +1,18 @@
-# Installation
+# Guía de instalación
 
-← [Back to README](../README.md)
+← [Volver al inicio](../README.md)
 
-## Requirements
+## Requisitos
 
-- n8n (tested on Community Edition 3.5.6, self-hosted with Docker)
-- A Gmail account that receives the website form notifications (the trigger filters `from:netlify diagnostico`; change the query for another form)
-- A Google Sheet used as the CRM
-- An Anthropic API key
-- A Telegram bot and the chat ID it should write to
+- n8n (probado con Community Edition 3.5.6, instalado con Docker)
+- Una cuenta de Gmail que reciba los avisos del formulario web (el disparador filtra `from:netlify diagnostico`; hay que cambiar la búsqueda si se usa otro formulario)
+- Una hoja de Google Sheets que hará de CRM
+- Una clave de la API de Anthropic
+- Un bot de Telegram y el identificador del chat donde debe escribir
 
-## Run n8n locally (Docker)
+## Arrancar n8n en local (Docker)
 
-A minimal example. The important part is binding the port to localhost only, so the editor is not exposed to your network:
+Ejemplo mínimo. Lo importante es publicar el puerto solo en el propio equipo, para que el editor no quede expuesto en la red:
 
 ```bash
 docker volume create n8n_data
@@ -23,22 +23,22 @@ docker run -d --name n8n --restart unless-stopped \
   docker.n8n.io/n8nio/n8n
 ```
 
-Open `http://localhost:5678` and create the owner account.
+Abrir `http://localhost:5678` y crear la cuenta de administrador.
 
-## Set up the workflows
+## Preparar los flujos
 
-1. **Import the error handler first:** *Create workflow* → `⋯` → *Import from file* → `workflows/AOS-00-SYS-01_gestor-de-errores.json`. Put your chat ID in its Telegram node and publish it.
-2. Import `AOS-01-LEAD-01_recepcion-y-registro.json` and `AOS-01-LEAD-04_seguimiento-24h.json` the same way.
-3. **Create your own credentials** in n8n (Gmail OAuth2, Google Sheets OAuth2, Anthropic API, Telegram) and select them in every node marked in red. Credentials live only in n8n, never in the workflow files.
-4. **Create the CRM:** a Google Sheet with two tabs, `Leads` and `Log`, whose header rows are [`kit/crm/crm-leads-columnas.csv`](../kit/crm/crm-leads-columnas.csv) and [`kit/crm/crm-log-columnas.csv`](../kit/crm/crm-log-columnas.csv).
-5. **Fill in the `Config cliente` node** in LEAD-01 and LEAD-04: replace `TU_ID_DE_HOJA_DE_GOOGLE` (your Google Sheet ID), `TU_TELEGRAM_CHAT_ID` (your Telegram chat ID), `correo@tuempresa.com` (your email), the business name and the signature.
-6. **Adapt it to the business:** sectors and points in `Puntuar` (see [`kit/reglas-puntuacion.json`](../kit/reglas-puntuacion.json)), prompts in `Preparar petición IA` and `Preparar borrador IA` (see [`kit/prompts/`](../kit/prompts/)), and the text of `Enviar acuse`.
-7. In LEAD-01 and LEAD-04: `⋯` → *Settings* → **Error Workflow** = the error handler.
+1. **Importar primero el gestor de errores:** *Create workflow* → `⋯` → *Import from file* → `workflows/AOS-00-SYS-01_gestor-de-errores.json`. Poner el identificador del chat en su paso de Telegram y publicarlo.
+2. Importar igual `AOS-01-LEAD-01_recepcion-y-registro.json` y `AOS-01-LEAD-04_seguimiento-24h.json`.
+3. **Crear credenciales propias** en n8n (Gmail, Google Sheets, API de Anthropic y Telegram) y elegirlas en cada paso que salga en rojo. Las credenciales solo se guardan en n8n, nunca en los archivos de los flujos.
+4. **Crear el CRM:** una hoja de Google con dos pestañas, `Leads` y `Log`, cuyas cabeceras son las de [`kit/crm/crm-leads-columnas.csv`](../kit/crm/crm-leads-columnas.csv) y [`kit/crm/crm-log-columnas.csv`](../kit/crm/crm-log-columnas.csv).
+5. **Rellenar el bloque `Config cliente`** en LEAD-01 y LEAD-04: cambiar `TU_ID_DE_HOJA_DE_GOOGLE`, `TU_TELEGRAM_CHAT_ID`, `correo@tuempresa.com`, el nombre del negocio y la firma.
+6. **Adaptarlo al negocio:** sectores y puntos en `Puntuar` (ver [`kit/reglas-puntuacion.json`](../kit/reglas-puntuacion.json)), instrucciones de la IA en `Preparar petición IA` y `Preparar borrador IA` (ver [`kit/prompts/`](../kit/prompts/)) y el texto de `Enviar acuse`.
+7. En LEAD-01 y LEAD-04: `⋯` → *Settings* → **Error Workflow** = el gestor de errores.
 
-## Test before going live
+## Probar antes de ponerlo en marcha
 
-1. **Disable** the `Enviar acuse` and `Crear borrador` nodes, so no real email is sent.
-2. Run the main workflow from the **Manual Trigger** (the exam branch).
-3. Open the output of `Corregir examen`: overall score, score per field, and every failure listed as *expected vs. got*.
-4. Pass criteria: spam and sector correct on every case, need correct in at least 13/15, no invalid JSON. If it fails, adjust the prompt and run it again.
-5. Clear the test rows from the sheet, re-enable the two nodes and publish.
+1. **Desactivar** los pasos `Enviar acuse` y `Crear borrador`, para que no salga ningún correo real.
+2. Ejecutar el flujo principal desde el **Manual Trigger** (la rama del examen).
+3. Abrir la salida de `Corregir examen`: nota total, nota por campo y cada fallo con lo esperado y lo obtenido.
+4. Para aprobar: spam y sector correctos en todos los casos, necesidad correcta en al menos 13 de 15 y ninguna respuesta mal formada. Si no aprueba, ajustar las instrucciones y repetir.
+5. Borrar de la hoja las filas de prueba, volver a activar los dos pasos y publicar.
