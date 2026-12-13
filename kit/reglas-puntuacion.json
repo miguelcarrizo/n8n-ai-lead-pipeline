@@ -1,0 +1,27 @@
+{
+  "_que_es": "Reglas fijas que convierten lo que extrae la IA en una nota de 0 a 100. La IA NO pone la nota. Para otro cliente, cambia los sectores objetivo y los puntos.",
+  "sectores_objetivo": ["hosteleria", "salud", "inmobiliaria"],
+  "puntos": {
+    "sector_objetivo": 25,
+    "necesidad": {
+      "atencion_cliente": 20,
+      "citas_reservas": 20,
+      "administracion": 20,
+      "informes": 20,
+      "ventas": 20,
+      "otra": 5
+    },
+    "urgencia": { "alta": 20, "media": 10, "baja": 0, "no_indica": 0 },
+    "nivel_detalle": { "alto": 15, "medio": 8, "bajo": 0 },
+    "menciona_presupuesto": 10,
+    "menciona_tamano": 10,
+    "ha_escrito_mas_de_una_vez": 10
+  },
+  "maximo": 100,
+  "prioridad": [
+    { "desde": 70, "valor": "caliente", "emoji": "🔥" },
+    { "desde": 40, "valor": "templado", "emoji": "🟡" },
+    { "desde": 0, "valor": "frio", "emoji": "🔵" }
+  ],
+  "spam": { "puntuacion": 0, "prioridad": "descartado", "estado": "descartado" }
+}

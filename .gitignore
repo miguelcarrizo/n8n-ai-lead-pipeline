@@ -1,0 +1,5 @@
+# Local client configs may contain real IDs and addresses
+config.*.json
+!kit/config.ejemplo.json
+.env
+*.local.json

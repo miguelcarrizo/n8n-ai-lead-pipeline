@@ -1,0 +1,27 @@
+{
+  "_que_es": "Forma OBLIGATORIA de la respuesta de la IA (JSON Schema). Se manda a la API para que Claude no pueda contestar otra cosa. Las opciones cerradas (enum) evitan que se invente categorías. Al mandarlo a la API, quita esta línea _que_es.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "es_spam", "idioma", "sector", "necesidad", "urgencia", "nivel_detalle",
+    "menciona_presupuesto", "menciona_tamano", "pack_sugerido", "resumen"
+  ],
+  "properties": {
+    "es_spam": { "type": "boolean" },
+    "idioma": { "type": "string", "enum": ["es", "ca", "en", "otro"] },
+    "sector": { "type": "string", "enum": ["hosteleria", "salud", "inmobiliaria", "otro"] },
+    "necesidad": {
+      "type": "string",
+      "enum": ["atencion_cliente", "citas_reservas", "administracion", "informes", "ventas", "otra"]
+    },
+    "urgencia": { "type": "string", "enum": ["alta", "media", "baja", "no_indica"] },
+    "nivel_detalle": { "type": "string", "enum": ["alto", "medio", "bajo"] },
+    "menciona_presupuesto": { "type": "boolean" },
+    "menciona_tamano": { "type": "boolean" },
+    "pack_sugerido": {
+      "type": "string",
+      "enum": ["auditoria", "esencial", "avanzado", "integral", "no_claro"]
+    },
+    "resumen": { "type": "string", "description": "Una frase en español, máximo 200 caracteres, sin datos personales." }
+  }
+}

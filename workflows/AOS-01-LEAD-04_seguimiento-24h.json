@@ -1,0 +1,454 @@
+{
+  "name": "AOS-01-LEAD-04 · Seguimiento 24 h",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "name": "Cada hora"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// CONFIG DEL CLIENTE: lo ÚNICO que cambia al instalarlo en otra empresa.\n// Es la versión n8n de config.ejemplo.json del kit.\n// ============================================================\nconst config = {\n  cliente_id: 'TEORA',\n  nombre_comercial: 'Teora',\n  email_respuesta: 'correo@tuempresa.com',\n  firma: 'El equipo de Teora',\n  origen: 'web_diagnostico',\n  crm_id_hoja: 'TU_ID_DE_HOJA_DE_GOOGLE',\n  telegram_chat_id: 'TU_TELEGRAM_CHAT_ID',\n  ia_modelo: 'claude-haiku-5-5',\n  horas_seguimiento: 24,\n  zona_horaria: 'Europe/Madrid',\n};\n\n// A cada lead que entra le pegamos la configuración, para que\n// los nodos siguientes la tengan a mano como $json.config\nreturn $input.all().map(item => ({ json: { ...item.json, config } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        -176
+      ],
+      "name": "Config cliente"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.config.crm_id_hoja }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        304,
+        16
+      ],
+      "name": "Leer CRM",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets · Teora"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const config = $('Config cliente').first().json.config;\nconst HORAS_AVISO = 20;               // cambia este número si quieres otro margen\nconst zona = config.zona_horaria;\nconst ahora = DateTime.now().setZone(zona);\n\n// No molestar de noche: solo avisa de 9:00 a 21:59\nif (ahora.hour < 9 || ahora.hour > 21) return [];\n\nconst pendientes = [];\nfor (const { json: f } of $input.all()) {\n  if (!f.lead_id || f.estado !== 'nuevo' || f.aviso_24h_enviado === 'sí') continue;\n\n  const alta = DateTime.fromFormat(String(f.fecha_alta), 'yyyy-MM-dd HH:mm:ss', { zone: zona });\n  if (!alta.isValid) continue;\n\n  const horas = Math.floor(ahora.diff(alta, 'hours').hours);\n  if (horas >= HORAS_AVISO) {\n    pendientes.push({\n      json: { lead_id: f.lead_id, nombre: f.nombre, negocio: f.negocio, prioridad: f.prioridad, horas },\n    });\n  }\n}\nreturn pendientes;   // si está vacío, el workflow se para aquí y no avisa"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        -176
+      ],
+      "name": "Buscar pendientes"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Config cliente').first().json.config.telegram_chat_id }}",
+        "text": "=⏰ Sin respuesta desde hace {{ $json.horas }} h\n👤 {{ $json.nombre }} · 🏢 {{ $json.negocio }} ({{ $json.prioridad }})\n🆔 {{ $json.lead_id }}\nTienes el borrador en Gmail. Cuando contestes, pon el estado en «contactado».",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        16
+      ],
+      "name": "Recordar por Telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config cliente').first().json.config.crm_id_hoja }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $('Buscar pendientes').item.json.lead_id }}",
+            "acuse_enviado": "",
+            "aviso_24h_enviado": "si"
+          },
+          "matchingColumns": [
+            "lead_id"
+          ],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fecha_alta",
+              "displayName": "fecha_alta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fecha_ultima_actividad",
+              "displayName": "fecha_ultima_actividad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "origen",
+              "displayName": "origen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "negocio",
+              "displayName": "negocio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "correo",
+              "displayName": "correo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tarea",
+              "displayName": "tarea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "idioma",
+              "displayName": "idioma",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sector",
+              "displayName": "sector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "necesidad",
+              "displayName": "necesidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgencia",
+              "displayName": "urgencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nivel_detalle",
+              "displayName": "nivel_detalle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "menciona_presupuesto",
+              "displayName": "menciona_presupuesto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "menciona_tamano",
+              "displayName": "menciona_tamano",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resumen_ia",
+              "displayName": "resumen_ia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pack_sugerido",
+              "displayName": "pack_sugerido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "puntuacion",
+              "displayName": "puntuacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prioridad",
+              "displayName": "prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "veces_recibido",
+              "displayName": "veces_recibido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "acuse_enviado",
+              "displayName": "acuse_enviado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "borrador_creado",
+              "displayName": "borrador_creado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "aviso_24h_enviado",
+              "displayName": "aviso_24h_enviado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "modelo_ia",
+              "displayName": "modelo_ia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notas",
+              "displayName": "notas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        -176
+      ],
+      "name": "Marcar recordado",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets · Teora"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cada hora": {
+      "main": [
+        [
+          {
+            "node": "Config cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config cliente": {
+      "main": [
+        [
+          {
+            "node": "Leer CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer CRM": {
+      "main": [
+        [
+          {
+            "node": "Buscar pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar pendientes": {
+      "main": [
+        [
+          {
+            "node": "Recordar por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recordar por Telegram": {
+      "main": [
+        [
+          {
+            "node": "Marcar recordado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "pinData": {}
+}

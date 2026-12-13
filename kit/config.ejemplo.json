@@ -1,0 +1,37 @@
+{
+  "_que_es": "Configuración de UN cliente. Copia este archivo como config.<cliente>.json y cambia solo los valores. Nunca pongas aquí claves ni contraseñas: esas van en las credenciales de n8n.",
+  "cliente": {
+    "id": "TEORA",
+    "nombre_comercial": "Teora",
+    "email_respuesta": "hello@your-agency.example",
+    "firma": "El equipo de Teora",
+    "web": "https://teora.studio",
+    "idioma_por_defecto": "es"
+  },
+  "entrada": {
+    "tipo": "gmail_netlify",
+    "filtro_gmail": "from:netlify diagnostico",
+    "origen": "web_diagnostico"
+  },
+  "crm": {
+    "tipo": "google_sheets",
+    "id_hoja": "PEGAR_AQUI_EL_ID_DE_LA_HOJA",
+    "pestana_leads": "Leads",
+    "pestana_log": "Log"
+  },
+  "avisos": {
+    "telegram_chat_id": "PEGAR_AQUI_EL_CHAT_ID (no lo subas a vídeos ni a repositorios)"
+  },
+  "ia": {
+    "proveedor": "anthropic",
+    "modelo": "claude-haiku-5-5",
+    "modelo_si_no_aprueba": "claude-sonnet-5-5",
+    "max_tokens": 1024
+  },
+  "puntuacion": {
+    "archivo_reglas": "reglas-puntuacion.json"
+  },
+  "seguimiento": {
+    "horas_sin_respuesta": 24
+  }
+}
